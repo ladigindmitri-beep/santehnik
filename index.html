@@ -2,278 +2,44 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Экосистема: Цеха и Графики</title>
+    <title>Загрузка фото в Firebase</title>
     <style>
-        /* ================= ОБЩИЕ СТИЛИ ================= */
-        :root { --primary: #3498db; --primary-hover: #2980b9; --success: #2ecc71; --danger: #e74c3c; --warning: #f39c12; --bg: #eef1f5; --card: #fff; --text: #2c3e50; --border: #dcdfe3; }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 12px; min-height: 100vh; }
-
-        .screen { display: none; }
-        .screen.active { display: block; }
-
-        /* ================= ЭКРАНЫ ВЫБОРА ЦЕХА ================= */
-        .auth-box { background: var(--card); width: 100%; max-width: 400px; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin: 40px auto; }
-        .auth-box h2 { text-align: center; margin-bottom: 12px; font-size: 22px; }
-        .auth-box input { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; }
-        .auth-box input:focus { border-color: var(--primary); }
-        .auth-box button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 10px; transition: 0.2s; }
-        .auth-box button:hover { background: var(--primary-hover); }
-        .auth-box button.secondary { background: #ecf0f1; color: #333; }
-        .auth-box button.secondary:hover { background: #dfe6e9; }
-
-        .workshop-item { padding: 12px; background: #f8f9fa; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: 0.2s; }
-        .workshop-item:hover { background: #e3f2fd; border-color: var(--primary); }
-        .info { font-size: 13px; color: #666; margin-bottom: 15px; text-align: center; }
-
-        /* ================= ГЛАВНЫЙ ЭКРАН (ГРАФИК) ================= */
-        .container { max-width: 1200px; margin: 0 auto; }
-        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); flex-wrap: wrap; gap: 10px; }
-        header h1 { font-size: 18px; }
-        header .user-info { font-size: 14px; color: #666; }
-        header button { padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; background: #ecf0f1; transition: 0.2s; }
-        header button:hover { background: #dfe6e9; }
-        header button.btn-danger { background: #ffeaa7; color: #d63031; border: 1px solid #fdcb6e; }
-        header button.btn-danger:hover { background: #fdcb6e; }
-
-        .panel { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-        .panel h3 { font-size: 14px; margin-bottom: 10px; color: #555; text-transform: uppercase; }
-
-        .btn-primary { padding: 10px 16px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-        .btn-primary:hover { background: var(--primary-hover); }
-        .btn-success { padding: 8px 12px; background: var(--success); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 13px; }
-        .btn-success:hover { background: #27ae60; }
-        .btn-outline { padding: 8px 12px; background: #fff; color: var(--primary); border: 1px solid var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; transition: 0.2s; }
-        .btn-outline:hover { background: #e3f2fd; }
-
-        .grid-wrap { overflow-x: auto; border-radius: 8px; background: #fff; padding: 6px; border: 1px solid #ecf0f1; }
-        .grid { display: grid; gap: 2px; min-width: max-content; }
-        .grid-hdr { font-size: 10px; font-weight: 600; text-align: center; padding: 3px 0; color: #999; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 34px; }
-        .grid-hdr .gh-day { font-size: 12px; font-weight: 700; color: #555; }
-        .grid-hdr .gh-wd { font-size: 9px; color: #aaa; text-transform: uppercase; }
-        .grid-hdr.we .gh-day, .grid-hdr.we .gh-wd { color: #e74c3c; }
-        .grid-hdr.today { background: #3498db; }
-        .grid-hdr.today .gh-day, .grid-hdr.today .gh-wd { color: #fff; }
-
-        .grid-name { font-size: 12px; padding: 4px 8px; background: #f8f9fa; border-left: 4px solid transparent; display: flex; align-items: center; white-space: nowrap; border-radius: 3px; font-weight: 600; }
-        .grid-name.dummy { color: #95a5a6; font-style: italic; background: #fdfdfd; }
-
-        .pref-cell, .result-cell { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 3px; min-height: 32px; position: relative; }
-        .pref-cell { border: 1px solid #ecf0f1; }
-        .pref-cell:hover { transform: scale(1.08); z-index: 2; }
-
-        .result-cell { color: #fff; font-size: 11px; cursor: pointer; }
-        .result-cell.off { background: #f5f5f5; color: #ccc; }
-        .result-cell.locked-shift { box-shadow: inset 0 0 0 2px #ffb300; cursor: not-allowed; }
-        .result-cell.locked-shift::before { content: '🔒'; position: absolute; top: -3px; left: -2px; font-size: 9px; }
-        .result-cell.locked-off { background: #fff8e1 !important; border: 2px solid #ffb300; color: #f57c00 !important; cursor: not-allowed; }
-        .result-cell.locked-off::after { content: '🔒'; font-size: 11px; }
-        .result-cell.pref-hit { box-shadow: inset 0 0 0 2px #43a047; }
-        .result-cell.pref-hit::after { content: '★'; position: absolute; top: -4px; right: -1px; font-size: 12px; color: #ffeb3b; text-shadow: 0 0 2px #000; font-weight: 900; }
-        .result-cell.pref-miss { background: #ffebee !important; color: #c62828 !important; box-shadow: inset 0 0 0 2px #e53935; font-size: 14px; }
-        .result-cell.pref-miss::after { content: '✕'; font-weight: 700; color: #c62828; }
-
-        .legend-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: #555; }
-        .legend-item { display: flex; align-items: center; gap: 5px; }
-        .legend-badge { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
-        .quick-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-        .quick-actions button { font-size: 12px; padding: 6px 10px; border-radius: 6px; border: 1px solid #ddd; background: #fff; cursor: pointer; }
-
-        .tabs-main { display: flex; gap: 6px; margin-bottom: 12px; }
-        .tab-main { flex: 1; padding: 10px; background: #fff; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; color: #666; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-        .tab-main.active { background: #3498db; color: #fff; }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-
-        .empty-state { text-align: center; padding: 40px 20px; color: #999; }
-        #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #2c3e50; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 14px; z-index: 9999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
-
-        .admin-settings-row { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #eee; width: 100%; }
-        .admin-settings-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; font-size: 13px; }
-
-        /* ================= ГАЛЕРЕЯ ФОТО ================= */
-        .photo-upload-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #eee; margin-bottom: 14px; }
-        .photos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-        .photo-card { border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: #fafafa; position: relative; }
-        .photo-card img { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; cursor: pointer; display: block; }
-        .photo-caption { font-size: 11px; color: #333; margin-top: 5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .photo-card .photo-meta { font-size: 11px; color: #555; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; }
-        .photo-card .photo-author { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
-        .photo-card .photo-del { position: absolute; top: 10px; right: 10px; background: rgba(231, 76, 60, 0.9); color: #fff; border: none; border-radius: 4px; padding: 3px 7px; font-size: 11px; cursor: pointer; font-weight: bold; }
-
-        .month-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-        .month-nav strong { font-size: 14px; min-width: 140px; text-align: center; }
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
+        .box { border: 1px solid #ddd; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        input[type="file"] { display: block; margin-bottom: 10px; }
+        button { padding: 10px 20px; cursor: pointer; background: #007bff; color: #fff; border: none; border-radius: 5px; }
+        button:disabled { background: #999; cursor: not-allowed; }
+        #progress { margin-top: 10px; color: #007bff; }
+        #status { margin-top: 10px; font-weight: bold; }
+        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 15px; }
+        .gallery .item { position: relative; }
+        .gallery img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; display: block; }
+        .gallery .del { position: absolute; top: 5px; right: 5px; background: red; color: #fff; border: none; padding: 4px 8px; font-size: 12px; border-radius: 5px; cursor: pointer; }
     </style>
 </head>
 <body>
 
-    <!-- ЭКРАН ВЫБОРА ЦЕХА (показывается сразу) -->
-    <div id="workshop-screen" class="screen active">
-        <div class="auth-box">
-            <h2>Мои цеха</h2>
-            <div class="info">Вы вошли как: <strong id="current-user-name">Сотрудник</strong></div>
+<h2>📸 Загрузка фото в Firebase</h2>
 
-            <div id="my-workshops-list"></div>
+<div class="box">
+    <input type="file" id="imageUpload" accept="image/*">
+    <button id="uploadBtn" onclick="uploadImage()">Загрузить фото</button>
+    <div id="progress"></div>
+    <div id="status"></div>
+</div>
 
-            <div style="margin-top:18px;">
-                <div class="info" style="text-align:left;font-weight:600;">Войти в цех по ID</div>
-                <input type="text" id="join-id" placeholder="ID цеха (например ws_123456)">
-                <input type="password" id="join-pass" placeholder="Пароль цеха">
-                <button onclick="joinWorkshop()">Войти</button>
-            </div>
+<div class="box">
+    <h3>Галерея (из Realtime Database)</h3>
+    <div id="gallery" class="gallery"></div>
+</div>
 
-            <div style="margin-top:18px;">
-                <div class="info" style="text-align:left;font-weight:600;">Создать новый цех</div>
-                <input type="text" id="create-name" placeholder="Название цеха">
-                <input type="password" id="create-pass" placeholder="Пароль цеха">
-                <button onclick="createWorkshop()">Создать</button>
-            </div>
+<!-- Firebase SDK (v8) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
 
-            <div style="margin-top:18px;">
-                <div class="info" style="text-align:left;font-weight:600;">Изменить имя</div>
-                <input type="text" id="rename-input" placeholder="Новое имя и фамилия">
-                <button class="secondary" onclick="changeName()">Сохранить имя</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ЭКРАН ЦЕХА -->
-    <div id="main-screen" class="screen">
-        <div class="container">
-
-            <header>
-                <div>
-                    <h1 id="ws-title">Цех</h1>
-                    <div class="user-info">
-                        Пользователь: <span id="user-display"></span> (<span id="ws-role">Сотрудник</span>)<br>
-                        ID цеха: <span id="ws-id-display"></span>
-                    </div>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                    <button class="btn-danger" id="clearLocksBtn" onclick="clearAllLocks()">🔓 Снять блокировки</button>
-                    <button class="btn-primary" id="generateBtn" onclick="generateAndShow()">⚡ Рассчитать график</button>
-                    <button onclick="leaveWorkshop()">Выйти из цеха</button>
-                </div>
-            </header>
-
-            <div class="panel" style="display:flex;flex-direction:column;gap:10px;">
-                <div class="admin-settings-row">
-                    <label><input type="checkbox" id="my-visibility" onchange="toggleMyVisibility()"> Показывать меня в графике</label>
-                    <button class="btn-outline" onclick="showInviteLinks()">🔗 Ссылки для приглашения</button>
-                </div>
-
-                <div class="admin-settings-row" id="settings-panel">
-                    <span style="font-weight:600;font-size:13px;">Настройки графика:</span>
-                    <label>Смен в день:
-                        <input type="number" id="shiftsPerDay" min="1" max="3" value="2" style="width:62px;padding:5px;border:1px solid var(--border);border-radius:6px;" onchange="onSettingsChange()">
-                    </label>
-                    <label>Человек в смене:
-                        <input type="number" id="perShift" min="1" max="30" value="4" style="width:62px;padding:5px;border:1px solid var(--border);border-radius:6px;" onchange="onSettingsChange()">
-                    </label>
-                </div>
-            </div>
-
-            <div class="tabs-main">
-                <button class="tab-main active" onclick="switchTab('pref', this)">👥 Предпочтения</button>
-                <button class="tab-main" onclick="switchTab('result', this)">📊 Результат</button>
-                <button class="tab-main" onclick="switchTab('photos', this)">📷 Фотографии</button>
-            </div>
-
-            <!-- ВКЛАДКА: ПРЕДПОЧТЕНИЯ -->
-            <div id="tab-pref" class="tab-content active">
-                <div class="panel">
-                    <h3>Предпочтения на месяц</h3>
-
-                    <div class="month-nav">
-                        <button class="btn-outline" onclick="changeMonth(-1)">←</button>
-                        <strong id="month-label"></strong>
-                        <button class="btn-outline" onclick="changeMonth(1)">→</button>
-                    </div>
-
-                    <div class="legend-row">
-                        <div class="legend-item"><span class="legend-badge" style="background:#fff;border:1px solid #ddd;"></span> Доступен</div>
-                        <div class="legend-item"><span class="legend-badge" style="background:#c8e6c9;"></span> ★ Хочу работать</div>
-                        <div class="legend-item"><span class="legend-badge" style="background:#ffcdd2;"></span> ✕ Не могу</div>
-                        <div class="legend-item"><span class="legend-badge" style="background:#bbdefb;"></span> ● Отпуск</div>
-                        <div class="legend-item"><span class="legend-badge" style="background:#f5f5f5;"></span> Свободный слот</div>
-                    </div>
-
-                    <div class="quick-actions">
-                        <button onclick="setAllPrefs('available')">✓ Все доступны</button>
-                        <button onclick="setAllPrefs('preferred')">★ Все хотят работать</button>
-                        <button onclick="clearAllPrefs()">✕ Очистить всё</button>
-                    </div>
-
-                    <div class="grid-wrap"><div class="grid" id="prefGrid"></div></div>
-                </div>
-            </div>
-
-            <!-- ВКЛАДКА: РЕЗУЛЬТАТ -->
-            <div id="tab-result" class="tab-content">
-                <div class="panel">
-                    <h3>Результат</h3>
-
-                    <div id="resultEmpty" class="empty-state">Нажмите «Рассчитать график» для генерации</div>
-
-                    <div id="resultContent" style="display:none;">
-                        <div class="legend-row">
-                            <div class="legend-item"><span class="legend-badge" style="background:#f39c12;"></span> День</div>
-                            <div class="legend-item"><span class="legend-badge" style="background:#3f51b5;"></span> Ночь</div>
-                            <div class="legend-item"><span class="legend-badge" style="background:#e91e63;"></span> Вечер</div>
-                            <div class="legend-item">🔒 Зафиксировано</div>
-                            <div class="legend-item">★ Пожелание учтено</div>
-                            <div class="legend-item">✕ Пожелание не учтено</div>
-                        </div>
-
-                        <div style="font-size:12px;color:#666;margin-bottom:8px;">
-                            💡 Донастройка: Кликните по ячейке, чтобы зафиксировать смену (🔒). Повторный клик по зафиксированной ячейке игнорируется — снять блокировки можно кнопкой «🔓 Снять блокировки».
-                        </div>
-
-                        <div class="grid-wrap"><div class="grid" id="resultGrid"></div></div>
-
-                        <div class="panel" style="margin-top:12px;background:#f8f9fa;box-shadow:none;border:1px solid #eee;">
-                            <h3>📋 Копировать в чат</h3>
-                            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                                <input type="date" id="copy-date" style="padding:8px;border:1px solid var(--border);border-radius:8px;outline:none;">
-                                <button class="btn-outline" onclick="copyResult('day')">День</button>
-                                <button class="btn-outline" onclick="copyResult('week')">Неделя</button>
-                                <button class="btn-outline" onclick="copyResult('month')">Месяц</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ВКЛАДКА: ФОТО -->
-            <div id="tab-photos" class="tab-content">
-                <div class="panel">
-                    <h3>Фотографии цеха (База данных)</h3>
-
-                    <div class="photo-upload-bar">
-                        <input type="file" id="photo-input" accept="image/*">
-                        <input type="text" id="photo-caption" placeholder="Подпись к фото (необязательно)"
-                               style="flex:1;min-width:180px;padding:8px;border:1px solid var(--border);border-radius:8px;outline:none;">
-                        <button class="btn-success" onclick="uploadPhotoToDB()">⬆️ Загрузить фото в БД</button>
-                    </div>
-
-                    <div id="photos-gallery" class="photos-grid"></div>
-                </div>
-            </div>
-
-        </div>
-    </div>
-
-    <div id="toast"></div>
-
-    <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-
-    <script>
-// ==========================================
-// 1. КОНФИГ И УТИЛИТЫ
-// ==========================================
+<script>
+// ====== 1. Конфигурация Firebase ======
 const firebaseConfig = {
     apiKey: "AIzaSyBiu5vKO9khrFtru3lFC8xEj6zKZSj6o4",
     authDomain: "my-sit-d3ef5.firebaseapp.com",
@@ -283,952 +49,145 @@ const firebaseConfig = {
     messagingSenderId: "483741682455",
     appId: "1:483741682455:web:3c6ad2d39e97a687ab4552"
 };
+
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+const storage = firebase.storage();
 
+// ====== 2. Вспомогательные функции ======
 async function sha256(message) {
     const msgBuffer = new TextEncoder().encode(message);
     const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    return Array.from(new Uint8Array(hashBuffer))
+        .map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-let toastTimer = null;
-function toast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.style.opacity = '1';
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.style.opacity = '0', 3000);
-}
+const statusEl = document.getElementById('status');
+const progressEl = document.getElementById('progress');
 
-function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-}
-
-function switchTab(tabName, btn) {
-    document.querySelectorAll('.tab-main').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('tab-' + tabName).classList.add('active');
-}
-
-// ==========================================
-// 2. СОСТОЯНИЕ
-// ==========================================
-const state = {
-    currentDate: new Date(),
-    employees: [],
-    prefs: {},
-    locks: {},
-    schedule: null,
-    scheduleWarnings: [],
-    settings: { shiftsPerDay: 2, perShift: 4 }
-};
-
-let currentUid = null;
-let currentWsId = null;
-let isRemoteUpdate = false;
-let currentWsData = null;
-
-const EMP_COLORS = ['#e74c3c','#3498db','#27ae60','#f39c12','#9b59b6','#1abc9c','#e67e22','#34495e','#c0392b','#16a085'];
-const WEEKDAY_SHORT = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
-const PREF_STATES = ['available','preferred','unavailable','vacation'];
-const PREF_COLORS = { available: '#ffffff', preferred: '#c8e6c9', unavailable: '#ffcdd2', vacation: '#bbdefb' };
-const PREF_SYMBOLS = { available:'', preferred:'★', unavailable:'✕', vacation:'●' };
-const SHIFT_COLORS = ['#f39c12', '#3f51b5', '#e91e63'];
-const SHIFT_LABELS = ['День', 'Ночь', 'Вечер'];
-const SHIFT_SYMBOLS = ['Д', 'Н', 'В'];
-const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-
-const dateKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const getDaysInMonth = (date) => {
-    const y = date.getFullYear(), m = date.getMonth(), n = new Date(y, m+1, 0).getDate(), arr = [];
-    for (let i = 1; i <= n; i++) arr.push(new Date(y, m, i));
-    return arr;
-};
-const getPref = (empId, key) => (state.prefs[empId] && state.prefs[empId][key]) || 'available';
-const getLock = (empId, key) => state.locks[empId] ? state.locks[empId][key] : undefined;
-const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
-
-// ==========================================
-// 3. АВТО-ИДЕНТИФИКАЦИЯ (БЕЗ ВХОДА)
-// ==========================================
-function initUser() {
-    let uid = localStorage.getItem('currentUser');
-    if (!uid) {
-        uid = 'user_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-        localStorage.setItem('currentUser', uid);
-    }
-    currentUid = uid;
-
-    let name = localStorage.getItem('currentUserName');
-    if (!name) {
-        name = 'Сотрудник';
-        localStorage.setItem('currentUserName', name);
-    }
-}
-
-// ==========================================
-// 4. ЗАГРУЗКА И ПРОСМОТР ФОТО В БД
-// ==========================================
-function compressImage(file, maxWidth = 800, quality = 0.7) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = (event) => {
-            const img = new Image();
-            img.src = event.target.result;
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                let width = img.width;
-                let height = img.height;
-                if (width > maxWidth) {
-                    height = Math.round((height * maxWidth) / width);
-                    width = maxWidth;
-                }
-                canvas.width = width;
-                canvas.height = height;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, width, height);
-                resolve(canvas.toDataURL('image/jpeg', quality));
-            };
-            img.onerror = reject;
-        };
-        reader.onerror = reject;
-    });
-}
-
-async function uploadPhotoToDB() {
-    const fileInput = document.getElementById('photo-input');
-    const captionInput = document.getElementById('photo-caption');
+// ====== 3. Загрузка фото ======
+async function uploadImage() {
+    const fileInput = document.getElementById('imageUpload');
+    const uploadBtn = document.getElementById('uploadBtn');
     const file = fileInput.files[0];
-    if (!file) return toast('Выберите файл изображения');
-    if (!currentWsId) return toast('Ошибка: цех не выбран');
 
-    toast('⏳ Сжатие и загрузка фото...');
+    if (!file) {
+        alert('Выберите файл!');
+        return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+        alert('Можно загружать только изображения!');
+        return;
+    }
+
+    // Ограничение размера (например, 5 МБ)
+    if (file.size > 5 * 1024 * 1024) {
+        alert('Файл слишком большой (макс. 5 МБ).');
+        return;
+    }
+
+    uploadBtn.disabled = true;
+    progressEl.textContent = 'Загрузка...';
+    statusEl.textContent = '';
+
     try {
-        const base64Img = await compressImage(file);
-        const photoData = {
-            image: base64Img,
-            caption: captionInput ? captionInput.value.trim() : '',
-            author: localStorage.getItem('currentUserName') || 'Сотрудник',
-            authorUid: currentUid,
-            createdAt: Date.now()
-        };
-        await db.ref('workshops/' + currentWsId + '/photos').push(photoData);
+        // Уникальное имя файла через SHA-256 (чтобы избежать коллизий и небезопасных символов)
+        const hash = await sha256(file.name + Date.now() + Math.random());
+        const ext = file.name.split('.').pop().toLowerCase();
+        const storagePath = `images/${hash}.${ext}`;
+
+        // Ссылка в Storage
+        const storageRef = storage.ref(storagePath);
+
+        // Загружаем с отслеживанием прогресса
+        const uploadTask = storageRef.put(file);
+
+        await new Promise((resolve, reject) => {
+            uploadTask.on('state_changed',
+                (snapshot) => {
+                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                    progressEl.textContent = `Прогресс: ${progress.toFixed(1)}%`;
+                },
+                (error) => reject(error),
+                () => resolve()
+            );
+        });
+
+        // Получаем публичный URL
+        const downloadURL = await storageRef.getDownloadURL();
+
+        // Сохраняем в Realtime Database
+        const newRef = db.ref('images').push();
+        await newRef.set({
+            url: downloadURL,
+            storagePath: storagePath,
+            filename: file.name,
+            size: file.size,
+            contentType: file.type,
+            uploadTime: firebase.database.ServerValue.TIMESTAMP
+        });
+
+        progressEl.textContent = '';
+        statusEl.style.color = 'green';
+        statusEl.textContent = '✅ Фото загружено и сохранено в БД!';
         fileInput.value = '';
-        if (captionInput) captionInput.value = '';
-        toast('✅ Фото загружено в базу данных!');
+
     } catch (err) {
         console.error(err);
-        toast('❌ Ошибка загрузки фото');
+        progressEl.textContent = '';
+        statusEl.style.color = 'red';
+        statusEl.textContent = '❌ Ошибка: ' + err.message;
+    } finally {
+        uploadBtn.disabled = false;
     }
 }
 
-function openFullImage(base64Str) {
-    const win = window.open();
-    win.document.write(`<body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;height:100vh;"><img src="${base64Str}" style="max-width:100%;max-height:100%;"></body>`);
-}
+// ====== 4. Отображение галереи в реальном времени ======
+db.ref('images').on('value', (snapshot) => {
+    const gallery = document.getElementById('gallery');
+    gallery.innerHTML = '';
 
-function listenWorkshopPhotos(wsId) {
-    const gallery = document.getElementById('photos-gallery');
-    if (!gallery) return;
-
-    db.ref('workshops/' + wsId + '/photos').on('value', (snapshot) => {
-        gallery.innerHTML = '';
-
-        const myName = localStorage.getItem('currentUserName') || '';
-        const roleEl = document.getElementById('ws-role');
-        const isAdmin = roleEl && roleEl.textContent === 'Администратор';
-
-        if (!snapshot.exists()) {
-            const empty = document.createElement('div');
-            empty.className = 'empty-state';
-            empty.style.gridColumn = '1 / -1';
-            empty.textContent = 'В этом цехе пока нет загруженных фотографий.';
-            gallery.appendChild(empty);
-            return;
-        }
-
-        const items = [];
-        snapshot.forEach(child => items.push({ key: child.key, data: child.val() }));
-        items.sort((a, b) => (b.data.createdAt || 0) - (a.data.createdAt || 0));
-
-        items.forEach(({ key, data }) => {
-            const card = document.createElement('div');
-            card.className = 'photo-card';
-
-            const img = document.createElement('img');
-            img.src = data.image;
-            img.title = 'Нажмите, чтобы открыть на весь экран';
-            img.onclick = () => openFullImage(data.image);
-            card.appendChild(img);
-
-            if (data.caption) {
-                const cap = document.createElement('div');
-                cap.className = 'photo-caption';
-                cap.textContent = data.caption;
-                cap.title = data.caption;
-                card.appendChild(cap);
-            }
-
-            const meta = document.createElement('div');
-            meta.className = 'photo-meta';
-
-            const author = document.createElement('span');
-            author.className = 'photo-author';
-            author.textContent = data.author || 'Сотрудник';
-            author.title = data.author || '';
-
-            const dateEl = document.createElement('span');
-            dateEl.textContent = data.createdAt
-                ? new Date(data.createdAt).toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit' })
-                : '';
-
-            meta.appendChild(author);
-            meta.appendChild(dateEl);
-            card.appendChild(meta);
-
-            const isAuthor = data.author && data.author === myName;
-            if (isAdmin || isAuthor) {
-                const delBtn = document.createElement('button');
-                delBtn.className = 'photo-del';
-                delBtn.textContent = '✕';
-                delBtn.title = 'Удалить фото';
-                delBtn.onclick = () => deletePhotoFromDB(key, data);
-                card.appendChild(delBtn);
-            }
-
-            gallery.appendChild(card);
-        });
-    });
-}
-
-async function deletePhotoFromDB(photoKey, data) {
-    if (!currentWsId) return;
-
-    const myName = localStorage.getItem('currentUserName') || '';
-    const roleEl = document.getElementById('ws-role');
-    const isAdmin = roleEl && roleEl.textContent === 'Администратор';
-    const isAuthor = data && data.author && data.author === myName;
-
-    if (!isAdmin && !isAuthor) return toast('❌ Удалять можно только свои фото');
-
-    if (!confirm('Удалить это фото из БД?')) return;
-    await db.ref('workshops/' + currentWsId + '/photos/' + photoKey).remove();
-    toast('🗑 Фото удалено');
-}
-
-// ==========================================
-// 5. ССЫЛКИ-ПРИГЛАШЕНИЯ
-// ==========================================
-async function checkPendingInvites() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const pWs = urlParams.get('ws') || localStorage.getItem('pendingAdminWs');
-    const pKey = urlParams.get('adminKey') || localStorage.getItem('pendingAdminKey');
-
-    if (pWs && pKey && currentUid) {
-        const snap = await db.ref('workshops/' + pWs).get();
-        if (snap.exists()) {
-            const ws = snap.val();
-            if (ws.adminKey === pKey) {
-                const uName = localStorage.getItem('currentUserName');
-                await db.ref('memberships/' + currentUid + '/' + pWs).set({ role: 'admin', name: uName });
-                await db.ref('workshops/' + pWs + '/members/' + currentUid).set({ role: 'admin', name: uName, hidden: true });
-
-                localStorage.removeItem('pendingAdminWs');
-                localStorage.removeItem('pendingAdminKey');
-                window.history.replaceState({}, document.title, window.location.pathname);
-
-                enterWorkshop(pWs, ws.title);
-                toast('👑 Вы вошли как Администратор по ссылке!');
-                return true;
-            } else {
-                toast('❌ Неверный код приглашения');
-            }
-        }
-    }
-    return false;
-}
-
-async function showInviteLinks() {
-    if (!currentWsData) return toast('Ошибка: данные цеха не загружены');
-
-    let adminKey = currentWsData.adminKey;
-    if (!adminKey) {
-        adminKey = Math.random().toString(36).substring(2, 10);
-        await db.ref('workshops/' + currentWsId + '/adminKey').set(adminKey);
-        currentWsData.adminKey = adminKey;
-        toast('🔑 Сгенерирован новый ключ цеха');
-    }
-
-    const baseUrl = window.location.href.split('?')[0];
-    const adminLink = `${baseUrl}?ws=${currentWsId}&adminKey=${adminKey}`;
-    const workerLink = `${baseUrl}?ws=${currentWsId}`;
-
-    const msg = `🔗 Ссылка для АДМИНА (полные права):\n${adminLink}\n\n🔗 Ссылка для СОТРУДНИКА (нужен пароль цеха):\n${workerLink}`;
-
-    prompt('Скопируйте ссылки:', msg);
-    navigator.clipboard.writeText(msg).then(() => {
-        toast('✅ Ссылки скопированы в буфер обмена!');
-    }).catch(() => {});
-}
-
-// ==========================================
-// 6. РАБОТА С ЦЕХАМИ
-// ==========================================
-async function loadMyWorkshops() {
-    document.getElementById('current-user-name').textContent = localStorage.getItem('currentUserName');
-
-    const list = document.getElementById('my-workshops-list');
-    list.innerHTML = 'Загрузка...';
-
-    const snap = await db.ref('memberships/' + currentUid).get();
-    if (!snap.exists()) {
-        list.innerHTML = '<div class="info">У вас пока нет цехов.</div>';
+    const data = snapshot.val();
+    if (!data) {
+        gallery.innerHTML = '<p style="color:#888;">Пока нет загруженных фото.</p>';
         return;
     }
 
-    const memberships = snap.val();
-    list.innerHTML = '';
+    // Сортируем по времени (новые сверху)
+    const items = Object.entries(data).sort((a, b) => (b[1].uploadTime || 0) - (a[1].uploadTime || 0));
 
-    for (const wsId in memberships) {
-        const wsSnap = await db.ref('workshops/' + wsId).get();
-        if (wsSnap.exists()) {
-            const ws = wsSnap.val();
-            const div = document.createElement('div');
-            div.className = 'workshop-item';
-            div.innerHTML = `<strong>${escapeHtml(ws.title)}</strong><br><small>ID: ${wsId}</small>`;
-            div.onclick = () => enterWorkshop(wsId, ws.title);
-            list.appendChild(div);
-        }
-    }
-}
-
-async function createWorkshop() {
-    const title = document.getElementById('create-name').value.trim();
-    const pass = document.getElementById('create-pass').value;
-    if (!title || !pass) return toast('Введите название и пароль цеха');
-
-    const wsId = 'ws_' + Date.now().toString().slice(-6);
-    const passHash = await sha256(pass);
-    const uName = localStorage.getItem('currentUserName') || 'Сотрудник';
-    const adminKey = Math.random().toString(36).substring(2, 10);
-
-    await db.ref('workshops/' + wsId).set({ title, passHash, creator: currentUid, adminKey });
-    await db.ref('memberships/' + currentUid + '/' + wsId).set({ role: 'admin', name: uName });
-    await db.ref('workshops/' + wsId + '/members/' + currentUid).set({ role: 'admin', name: uName, hidden: true });
-
-    document.getElementById('create-name').value = '';
-    document.getElementById('create-pass').value = '';
-
-    enterWorkshop(wsId, title);
-}
-
-async function joinWorkshop() {
-    const wsId = document.getElementById('join-id').value.trim();
-    const pass = document.getElementById('join-pass').value;
-    if (!wsId || !pass) return toast('Введите ID и пароль');
-
-    const snap = await db.ref('workshops/' + wsId).get();
-    if (!snap.exists()) return toast('Цех не найден');
-
-    const ws = snap.val();
-    if (await sha256(pass) !== ws.passHash) return toast('Неверный пароль');
-
-    const uName = localStorage.getItem('currentUserName') || 'Сотрудник';
-    await db.ref('memberships/' + currentUid + '/' + wsId).set({ role: 'worker', name: uName });
-    await db.ref('workshops/' + wsId + '/members/' + currentUid).set({ role: 'worker', name: uName, hidden: false });
-
-    document.getElementById('join-pass').value = '';
-
-    enterWorkshop(wsId, ws.title);
-}
-
-function enterWorkshop(id, title) {
-    currentWsId = id;
-    showScreen('main-screen');
-
-    document.getElementById('ws-title').textContent = title;
-    document.getElementById('ws-id-display').textContent = id;
-    document.getElementById('user-display').textContent = localStorage.getItem('currentUserName');
-    document.getElementById('copy-date').value = dateKey(new Date());
-
-    updateMonthLabel();
-    initFirebaseSync();
-    listenWorkshopPhotos(id);
-}
-
-function leaveWorkshop() {
-    if (!confirm('Выйти из цеха?')) return;
-
-    db.ref('workshops/' + currentWsId).off();
-    db.ref('workshops/' + currentWsId + '/scheduleData').off();
-    db.ref('workshops/' + currentWsId + '/photos').off();
-
-    currentWsId = null;
-    currentWsData = null;
-    state.schedule = null;
-    state.prefs = {};
-    state.locks = {};
-    state.employees = [];
-
-    showScreen('workshop-screen');
-    loadMyWorkshops();
-}
-
-async function changeName() {
-    const newName = document.getElementById('rename-input').value.trim();
-    if (!newName) return toast('Введите новое имя');
-
-    localStorage.setItem('currentUserName', newName);
-    document.getElementById('current-user-name').textContent = newName;
-
-    if (currentUid) {
-        const snap = await db.ref('memberships/' + currentUid).get();
-        if (snap.exists()) {
-            const memberships = snap.val();
-            for (const wsId in memberships) {
-                await db.ref('memberships/' + currentUid + '/' + wsId + '/name').set(newName);
-                await db.ref('workshops/' + wsId + '/members/' + currentUid + '/name').set(newName);
-            }
-        }
-    }
-
-    document.getElementById('rename-input').value = '';
-    toast('✅ Имя обновлено');
-    loadMyWorkshops();
-}
-
-// ==========================================
-// 7. СИНХРОНИЗАЦИЯ И ВИДИМОСТЬ
-// ==========================================
-let saveTimeout = null;
-function save() {
-    if (isRemoteUpdate || !currentWsId) return;
-    clearTimeout(saveTimeout);
-    saveTimeout = setTimeout(() => {
-        const dataToSave = {
-            settings: state.settings,
-            prefs: state.prefs,
-            locks: state.locks,
-            schedule: state.schedule
-        };
-        db.ref('workshops/' + currentWsId + '/scheduleData').update(dataToSave);
-    }, 500);
-}
-
-function initFirebaseSync() {
-    db.ref('workshops/' + currentWsId).on('value', snap => {
-        const wsData = snap.val();
-        currentWsData = wsData;
-        if (!wsData) return;
-
-        const members = wsData.members || {};
-        const memberUids = Object.keys(members);
-        const activeUids = memberUids.filter(uid => !members[uid].hidden);
-
-        const realEmployees = activeUids.map((uid, index) => ({
-            id: uid,
-            name: members[uid].name,
-            role: members[uid].role,
-            color: EMP_COLORS[index % EMP_COLORS.length],
-            fixed: false,
-            shiftPref: 'any',
-            isDummy: false
-        }));
-
-        const MIN_SLOTS = 8;
-        const dummyEmployees = [];
-        if (realEmployees.length < MIN_SLOTS) {
-            for (let i = realEmployees.length + 1; i <= MIN_SLOTS; i++) {
-                dummyEmployees.push({
-                    id: 'dummy_' + i,
-                    name: 'Сотрудник ' + i,
-                    role: 'worker',
-                    color: '#95a5a6',
-                    fixed: false,
-                    shiftPref: 'any',
-                    isDummy: true
-                });
-            }
-        }
-
-        state.employees = [...realEmployees, ...dummyEmployees];
-
-        const myMember = members[currentUid] || { role: 'worker', hidden: false };
-        const myRole = myMember.role;
-
-        document.getElementById('ws-role').textContent = myRole === 'admin' ? 'Администратор' : 'Сотрудник';
-        const isAdmin = myRole === 'admin';
-        document.getElementById('generateBtn').style.display = isAdmin ? 'inline-block' : 'none';
-        document.getElementById('clearLocksBtn').style.display = isAdmin ? 'inline-block' : 'none';
-        document.getElementById('settings-panel').style.display = isAdmin ? 'flex' : 'none';
-        document.getElementById('my-visibility').checked = !myMember.hidden;
-
-        renderPrefGrid();
-        if (state.schedule) renderResult();
+    items.forEach(([key, img]) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `
+            <img src="${img.url}" alt="${img.filename || ''}" loading="lazy">
+            <button class="del" onclick="deleteImage('${key}', '${img.storagePath}')">✕</button>
+        `;
+        gallery.appendChild(div);
     });
-
-    db.ref('workshops/' + currentWsId + '/scheduleData').on('value', snap => {
-        const data = snap.val();
-        if (!data) return;
-
-        isRemoteUpdate = true;
-
-        if (data.settings) {
-            state.settings = data.settings;
-            state.settings.shiftsPerDay = Math.max(1, Math.min(3, +state.settings.shiftsPerDay || 2));
-            state.settings.perShift = Math.max(1, +state.settings.perShift || 4);
-            document.getElementById('shiftsPerDay').value = state.settings.shiftsPerDay;
-            document.getElementById('perShift').value = state.settings.perShift;
-        }
-
-        state.prefs = data.prefs || {};
-        state.locks = data.locks || {};
-        state.schedule = data.schedule || null;
-
-        renderPrefGrid();
-        renderResult();
-
-        setTimeout(() => { isRemoteUpdate = false; }, 100);
-    });
-}
-
-async function toggleMyVisibility() {
-    const isChecked = document.getElementById('my-visibility').checked;
-    await db.ref(`workshops/${currentWsId}/members/${currentUid}/hidden`).set(!isChecked);
-    toast(isChecked ? '👁 Вы появились в графике' : '👻 Вы скрыты из графика');
-}
-
-// ==========================================
-// 8. РЕНДЕР ПРЕДПОЧТЕНИЙ
-// ==========================================
-function updateMonthLabel() {
-    const el = document.getElementById('month-label');
-    if (el) el.textContent = MONTHS[state.currentDate.getMonth()] + ' ' + state.currentDate.getFullYear();
-}
-
-function changeMonth(delta) {
-    state.currentDate = new Date(state.currentDate.getFullYear(), state.currentDate.getMonth() + delta, 1);
-    updateMonthLabel();
-    renderPrefGrid();
-    renderResult();
-}
-
-function renderPrefGrid() {
-    const days = getDaysInMonth(state.currentDate);
-    const grid = document.getElementById('prefGrid');
-    if (!grid) return;
-
-    grid.style.gridTemplateColumns = `180px repeat(${days.length}, 34px)`;
-
-    const todayKey = dateKey(new Date());
-    let html = '<div class="grid-hdr"></div>';
-
-    days.forEach(d => {
-        const we = isWeekend(d);
-        html += `<div class="grid-hdr ${we ? 'we' : ''} ${dateKey(d) === todayKey ? 'today' : ''}">
-                    <span class="gh-day">${d.getDate()}</span>
-                    <span class="gh-wd">${WEEKDAY_SHORT[d.getDay()]}</span>
-                 </div>`;
-    });
-
-    state.employees.forEach(emp => {
-        const nameClass = emp.isDummy ? 'dummy' : '';
-        html += `<div class="grid-name ${nameClass}" style="border-left-color:${emp.color};">${escapeHtml(emp.name)}</div>`;
-
-        days.forEach(d => {
-            const key = dateKey(d);
-            const pref = getPref(emp.id, key);
-            html += `<div class="pref-cell" data-emp="${emp.id}" data-date="${key}"
-                          style="background:${PREF_COLORS[pref]};"
-                          onclick="togglePref('${emp.id}', '${key}')">${PREF_SYMBOLS[pref]}</div>`;
-        });
-    });
-
-    grid.innerHTML = html;
-}
-
-function togglePref(empId, key) {
-    const isMyRow = empId === currentUid;
-    const isAdmin = document.getElementById('ws-role').textContent === 'Администратор';
-    const emp = state.employees.find(e => e.id === empId);
-
-    if (emp && emp.isDummy && !isAdmin) return toast('Этот слот еще не занят реальным сотрудником');
-    if (!isMyRow && !isAdmin) return toast('Вы можете менять только свои пожелания!');
-
-    const cur = getPref(empId, key);
-    if (!state.prefs[empId]) state.prefs[empId] = {};
-    state.prefs[empId][key] = PREF_STATES[(PREF_STATES.indexOf(cur) + 1) % PREF_STATES.length];
-
-    save();
-    renderPrefGrid();
-}
-
-function setAllPrefs(name) {
-    if (document.getElementById('ws-role').textContent !== 'Администратор') return;
-    const days = getDaysInMonth(state.currentDate);
-    state.employees.forEach(emp => days.forEach(d => {
-        if (!state.prefs[emp.id]) state.prefs[emp.id] = {};
-        state.prefs[emp.id][dateKey(d)] = name;
-    }));
-    save();
-    renderPrefGrid();
-}
-
-function clearAllPrefs() {
-    if (document.getElementById('ws-role').textContent !== 'Администратор') return;
-    state.prefs = {};
-    save();
-    renderPrefGrid();
-}
-
-// ==========================================
-// 9. АЛГОРИТМ ГЕНЕРАЦИИ
-// ==========================================
-function runSingleAlgorithm() {
-    const days = getDaysInMonth(state.currentDate);
-    const S = state.settings.shiftsPerDay;
-    const P = state.settings.perShift;
-
-    const totalCount = {}, shiftTypeCount = {}, lastWorkedIdx = {}, consecutive = {};
-    state.employees.forEach(e => {
-        totalCount[e.id] = 0;
-        shiftTypeCount[e.id] = Array(S).fill(0);
-        lastWorkedIdx[e.id] = -100;
-        consecutive[e.id] = 0;
-    });
-
-    const result = {}, warnings = [];
-    let hitCount = 0, missCount = 0;
-
-    days.forEach((date, dayIdx) => {
-        const key = dateKey(date);
-        const todayAssigned = new Set();
-        const forcedOff = new Set();
-        const shifts = Array.from({ length: S }, () => []);
-
-        if (state.locks) {
-            Object.keys(state.locks).forEach(empId => {
-                if (state.locks[empId][key] !== undefined) {
-                    const sIdx = state.locks[empId][key];
-                    if (sIdx === -1) {
-                        forcedOff.add(empId);
-                    } else if (sIdx < S && shifts[sIdx].length < P) {
-                        shifts[sIdx].push(empId);
-                        todayAssigned.add(empId);
-                    }
-                }
-            });
-        }
-
-        for (let s = 0; s < S; s++) {
-            while (shifts[s].length < P) {
-                const candidates = state.employees.filter(e => {
-                    if (todayAssigned.has(e.id) || forcedOff.has(e.id)) return false;
-                    const pref = getPref(e.id, key);
-                    return pref !== 'unavailable' && pref !== 'vacation';
-                });
-
-                if (candidates.length === 0) break;
-
-                const score = (e) => {
-                    let sc = 0;
-                    if (e.fixed) sc += 500000;
-                    sc -= totalCount[e.id] * 5000;
-                    sc -= shiftTypeCount[e.id][s] * 800;
-                    sc += Math.min(dayIdx - lastWorkedIdx[e.id], 10) * 300;
-                    sc -= consecutive[e.id] * 1500;
-                    sc += Math.random() * 100;
-                    return sc;
-                };
-
-                const wantGroup = candidates
-                    .filter(e => getPref(e.id, key) === 'preferred')
-                    .map(e => ({ e, sc: score(e) }))
-                    .sort((a, b) => b.sc - a.sc);
-
-                const availGroup = candidates
-                    .filter(e => getPref(e.id, key) === 'available')
-                    .map(e => ({ e, sc: score(e) }))
-                    .sort((a, b) => b.sc - a.sc);
-
-                const best = [...wantGroup, ...availGroup][0];
-                if (!best) break;
-
-                shifts[s].push(best.e.id);
-                todayAssigned.add(best.e.id);
-            }
-        }
-
-        const assignedSet = new Set();
-        shifts.forEach(ids => ids.forEach(id => assignedSet.add(id)));
-
-        state.employees.forEach(e => {
-            if (getPref(e.id, key) === 'preferred') {
-                if (assignedSet.has(e.id)) hitCount++;
-                else missCount++;
-            }
-        });
-
-        shifts.forEach((ids, s) => ids.forEach(id => { totalCount[id]++; shiftTypeCount[id][s]++; }));
-        state.employees.forEach(e => {
-            if (assignedSet.has(e.id)) {
-                lastWorkedIdx[e.id] = dayIdx;
-                consecutive[e.id]++;
-            } else {
-                consecutive[e.id] = 0;
-            }
-        });
-
-        result[key] = {
-            shifts,
-            off: state.employees.filter(e => !assignedSet.has(e.id)).map(e => e.id)
-        };
-    });
-
-    return { result, warnings, score: hitCount - (missCount * 2) };
-}
-
-function generateAndShow() {
-    if (document.getElementById('ws-role').textContent !== 'Администратор')
-        return toast('Только администратор может рассчитывать график');
-
-    let best = null;
-    for (let i = 0; i < 50; i++) {
-        const res = runSingleAlgorithm();
-        if (!best || res.score > best.score) best = res;
-    }
-
-    if (best) {
-        state.schedule = best.result;
-        save();
-        renderResult();
-        switchTab('result', document.querySelectorAll('.tab-main')[1]);
-        toast('✅ График успешно рассчитан!');
-    }
-}
-
-// ==========================================
-// 10. РЕНДЕР РЕЗУЛЬТАТА И ЗАМКИ
-// ==========================================
-function renderResult() {
-    const emptyEl = document.getElementById('resultEmpty');
-    const contentEl = document.getElementById('resultContent');
-    if (!emptyEl || !contentEl) return;
-
-    if (!state.schedule) {
-        emptyEl.style.display = 'block';
-        contentEl.style.display = 'none';
-        return;
-    }
-
-    emptyEl.style.display = 'none';
-    contentEl.style.display = 'block';
-
-    const days = getDaysInMonth(state.currentDate);
-    const grid = document.getElementById('resultGrid');
-    grid.style.gridTemplateColumns = `180px repeat(${days.length}, 34px)`;
-
-    const todayKey = dateKey(new Date());
-    let html = '<div class="grid-hdr"></div>';
-
-    days.forEach(d => {
-        const we = isWeekend(d);
-        html += `<div class="grid-hdr ${we ? 'we' : ''} ${dateKey(d) === todayKey ? 'today' : ''}">
-                    <span class="gh-day">${d.getDate()}</span>
-                    <span class="gh-wd">${WEEKDAY_SHORT[d.getDay()]}</span>
-                 </div>`;
-    });
-
-    state.employees.forEach(emp => {
-        const nameClass = emp.isDummy ? 'dummy' : '';
-        html += `<div class="grid-name ${nameClass}" style="border-left-color:${emp.color};">${escapeHtml(emp.name)}</div>`;
-
-        days.forEach(d => {
-            const key = dateKey(d);
-            const day = state.schedule[key];
-
-            if (!day) {
-                html += `<div class="result-cell off"></div>`;
-                return;
-            }
-
-            const isPreferred = getPref(emp.id, key) === 'preferred';
-            const lockVal = getLock(emp.id, key);
-            const isLocked = lockVal !== undefined;
-
-            let shiftIdx = -1;
-            for (let s = 0; s < day.shifts.length; s++) {
-                if (day.shifts[s].includes(emp.id)) { shiftIdx = s; break; }
-            }
-
-            let cellClass = 'result-cell';
-            let content = '';
-            let style = '';
-
-            if (shiftIdx === -1) {
-                if (isLocked && lockVal === -1) cellClass += ' locked-off';
-                else if (isPreferred) cellClass += ' pref-miss';
-                else cellClass += ' off';
-            } else {
-                if (isPreferred) cellClass += ' pref-hit';
-                if (isLocked && lockVal === shiftIdx) cellClass += ' locked-shift';
-                content = SHIFT_SYMBOLS[shiftIdx] || '?';
-                style = `background:${SHIFT_COLORS[shiftIdx] || '#999'};`;
-            }
-
-            html += `<div class="${cellClass}" style="${style}" data-emp="${emp.id}" data-date="${key}"
-                          onclick="toggleResultLock('${emp.id}', '${key}')">${content}</div>`;
-        });
-    });
-
-    grid.innerHTML = html;
-}
-
-function toggleResultLock(empId, key) {
-    if (document.getElementById('ws-role').textContent !== 'Администратор')
-        return toast('Только администратор может фиксировать смены');
-
-    if (state.locks[empId] && state.locks[empId][key] !== undefined) {
-        return toast('🔒 Уже зафиксировано. Для снятия используйте кнопку «Снять блокировки»');
-    }
-
-    if (!state.locks[empId]) state.locks[empId] = {};
-
-    const day = state.schedule[key];
-    let sIdx = -1;
-    if (day) {
-        day.shifts.forEach((ids, s) => { if (ids.includes(empId)) sIdx = s; });
-    }
-
-    state.locks[empId][key] = sIdx;
-    toast(`🔒 Зафиксировано: ${sIdx === -1 ? 'Выходной' : (SHIFT_LABELS[sIdx] || 'Смена')}. Пересчет...`);
-
-    let best = null;
-    for (let i = 0; i < 30; i++) {
-        const res = runSingleAlgorithm();
-        if (!best || res.score > best.score) best = res;
-    }
-    if (best) state.schedule = best.result;
-
-    save();
-    renderResult();
-    renderPrefGrid();
-}
-
-function clearAllLocks() {
-    if (document.getElementById('ws-role').textContent !== 'Администратор')
-        return toast('Только администратор может снимать блокировки');
-
-    if (Object.keys(state.locks).length === 0) return toast('Нет активных блокировок');
-    if (!confirm('Вы уверены, что хотите снять ВСЕ блокировки? График можно будет пересчитать заново.')) return;
-
-    state.locks = {};
-    save();
-    renderResult();
-    renderPrefGrid();
-    toast('🔓 Все блокировки сняты');
-}
-
-function onSettingsChange() {
-    state.settings.shiftsPerDay = Math.max(1, Math.min(3, +document.getElementById('shiftsPerDay').value || 2));
-    state.settings.perShift = Math.max(1, +document.getElementById('perShift').value || 1);
-
-    document.getElementById('shiftsPerDay').value = state.settings.shiftsPerDay;
-    document.getElementById('perShift').value = state.settings.perShift;
-
-    state.schedule = null;
-    save();
-    renderResult();
-}
-
-// ==========================================
-// 11. КОПИРОВАНИЕ РЕЗУЛЬТАТА
-// ==========================================
-function copyResult(period) {
-    if (!state.schedule) return toast('Сначала рассчитайте график');
-
-    const dateInput = document.getElementById('copy-date').value;
-    if (!dateInput && period !== 'month') return toast('Выберите дату');
-
-    const targetDate = new Date(dateInput + 'T00:00:00');
-    let text = '';
-    const wsTitle = document.getElementById('ws-title').textContent;
-
-    function formatDayText(d) {
-        const key = dateKey(d);
-        const dayData = state.schedule[key];
-        const wd = WEEKDAY_SHORT[d.getDay()];
-
-        let res = `🔹 ${wd}, ${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3).toLowerCase()}\n`;
-
-        if (!dayData || !dayData.shifts || dayData.shifts.every(s => s.length === 0)) {
-            res += `   ❌ Нет смен\n`;
-        } else {
-            dayData.shifts.forEach((empIds, sIdx) => {
-                if (empIds.length > 0) {
-                    const names = empIds.map(id => {
-                        const emp = state.employees.find(e => e.id === id);
-                        return emp ? emp.name : 'Неизвестный';
-                    }).join(', ');
-                    res += `   🕒 ${SHIFT_LABELS[sIdx] || 'Смена ' + (sIdx + 1)}: ${names}\n`;
-                }
-            });
-        }
-
-        return res;
-    }
-
-    if (period === 'month') {
-        text = `📋 График смен: ${wsTitle}\n📅 Месяц: ${MONTHS[state.currentDate.getMonth()]} ${state.currentDate.getFullYear()}\n\n`;
-        const days = getDaysInMonth(state.currentDate);
-        days.forEach(d => { text += formatDayText(d) + '\n'; });
-    } else if (period === 'day') {
-        text = `📋 График смен: ${wsTitle}\n`;
-        text += formatDayText(targetDate);
-    } else if (period === 'week') {
-        const d = new Date(targetDate);
-        const dayOfWeek = d.getDay() || 7;
-        const startOfWeek = new Date(d);
-        startOfWeek.setDate(d.getDate() - dayOfWeek + 1);
-        const endOfWeek = new Date(startOfWeek);
-        endOfWeek.setDate(startOfWeek.getDate() + 6);
-
-        text = `📋 График смен: ${wsTitle}\n`;
-        text += `📅 Неделя: ${startOfWeek.getDate()} - ${endOfWeek.getDate()} ${MONTHS[startOfWeek.getMonth()]}\n\n`;
-
-        for (let i = 0; i < 7; i++) {
-            const current = new Date(startOfWeek);
-            current.setDate(startOfWeek.getDate() + i);
-            text += formatDayText(current) + '\n';
-        }
-    }
-
-    navigator.clipboard.writeText(text.trim()).then(() => {
-        toast('📋 График скопирован в буфер обмена!');
-    }).catch(() => {
-        prompt('Скопируйте текст вручную:', text.trim());
-    });
-}
-
-// ==========================================
-// 12. ИНИЦИАЛИЗАЦИЯ (БЕЗ АВТОРИЗАЦИИ)
-// ==========================================
-window.addEventListener('DOMContentLoaded', async () => {
-    // Автоматически определяем/создаём пользователя
-    initUser();
-
-    // Обрабатываем пригласительные ссылки
-    const joined = await checkPendingInvites();
-    if (!joined) {
-        showScreen('workshop-screen');
-        loadMyWorkshops();
-    }
 });
-    </script>
+
+// ====== 5. Удаление фото (из Storage + из БД) ======
+async function deleteImage(dbKey, storagePath) {
+    if (!confirm('Удалить это фото?')) return;
+
+    try {
+        // Удаляем из Storage
+        if (storagePath) {
+            await storage.ref(storagePath).delete();
+        }
+        // Удаляем запись из БД
+        await db.ref('images/' + dbKey).remove();
+        console.log('Удалено:', dbKey);
+    } catch (err) {
+        console.error(err);
+        // Если файл уже удалён в Storage — всё равно удаляем запись в БД
+        try { await db.ref('images/' + dbKey).remove(); } catch (_) {}
+        alert('Ошибка при удалении: ' + err.message);
+    }
+}
+</script>
+
 </body>
 </html>
