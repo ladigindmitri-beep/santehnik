@@ -13,7 +13,7 @@
         .screen { display: none; }
         .screen.active { display: block; }
 
-        /* ================= ЭКРАНЫ ВХОДА И ВЫБОРА ЦЕХА ================= */
+        /* ================= ЭКРАНЫ ВЫБОРА ЦЕХА ================= */
         .auth-box { background: var(--card); width: 100%; max-width: 400px; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin: 40px auto; }
         .auth-box h2 { text-align: center; margin-bottom: 12px; font-size: 22px; }
         .auth-box input { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; }
@@ -23,7 +23,6 @@
         .auth-box button.secondary { background: #ecf0f1; color: #333; }
         .auth-box button.secondary:hover { background: #dfe6e9; }
 
-        .error { color: var(--danger); font-size: 13px; margin-bottom: 10px; text-align: center; display: none; }
         .workshop-item { padding: 12px; background: #f8f9fa; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: 0.2s; }
         .workshop-item:hover { background: #e3f2fd; border-color: var(--primary); }
         .info { font-size: 13px; color: #666; margin-bottom: 15px; text-align: center; }
@@ -109,23 +108,11 @@
 </head>
 <body>
 
-    <!-- ЭКРАН 1: БЫСТРЫЙ ВХОД (БЕЗ РЕГИСТРАЦИИ) -->
-    <div id="auth-screen" class="screen active">
-        <div class="auth-box">
-            <h2>Вход в систему</h2>
-            <div class="info">Введите ваше имя, чтобы продолжить</div>
-            <div id="error-box" class="error"></div>
-
-            <input type="text" id="quick-name" placeholder="Имя и Фамилия" onkeypress="if(event.key==='Enter') quickEnter()">
-            <button onclick="quickEnter()">Войти</button>
-        </div>
-    </div>
-
-    <!-- ЭКРАН 2: ВЫБОР ЦЕХА -->
-    <div id="workshop-screen" class="screen">
+    <!-- ЭКРАН ВЫБОРА ЦЕХА (показывается сразу) -->
+    <div id="workshop-screen" class="screen active">
         <div class="auth-box">
             <h2>Мои цеха</h2>
-            <div class="info">Вы вошли как: <strong id="current-user-name"></strong></div>
+            <div class="info">Вы вошли как: <strong id="current-user-name">Сотрудник</strong></div>
 
             <div id="my-workshops-list"></div>
 
@@ -148,12 +135,10 @@
                 <input type="text" id="rename-input" placeholder="Новое имя и фамилия">
                 <button class="secondary" onclick="changeName()">Сохранить имя</button>
             </div>
-
-            <button class="secondary" style="margin-top:18px;" onclick="logout()">Выйти из аккаунта</button>
         </div>
     </div>
 
-    <!-- ЭКРАН 3: ГЛАВНЫЙ (ЦЕХ) -->
+    <!-- ЭКРАН ЦЕХА -->
     <div id="main-screen" class="screen">
         <div class="container">
 
@@ -281,7 +266,7 @@
 
     <div id="toast"></div>
 
-    <!-- Firebase SDK (compat-версия, совместима с кодом ниже) -->
+    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
@@ -292,8 +277,6 @@
 const firebaseConfig = {
     apiKey: "AIzaSyBiu5vKO9khrFtru3lFC8xEj6zKZSj6o4",
     authDomain: "my-sit-d3ef5.firebaseapp.com",
-    // ⚠️ ВАЖНО: скопируйте точный databaseURL из консоли Firebase
-    // (например https://my-sit-d3ef5-default-rtdb.europe-west1.firebasedatabase.app)
     databaseURL: "https://my-sit-d3ef5-default-rtdb.firebaseio.com",
     projectId: "my-sit-d3ef5",
     storageBucket: "my-sit-d3ef5.firebasestorage.app",
@@ -318,22 +301,9 @@ function toast(msg) {
     toastTimer = setTimeout(() => el.style.opacity = '0', 3000);
 }
 
-function showError(msg) {
-    const el = document.getElementById('error-box');
-    if (!el) return toast(msg);
-    el.textContent = msg;
-    el.style.display = 'block';
-    setTimeout(() => el.style.display = 'none', 4000);
-}
-
 function showScreen(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
-}
-
-function toggleBox(id) {
-    const el = document.getElementById(id);
-    el.style.display = el.style.display === 'none' ? 'block' : 'none';
 }
 
 function switchTab(tabName, btn) {
@@ -383,55 +353,22 @@ const getLock = (empId, key) => state.locks[empId] ? state.locks[empId][key] : u
 const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
 
 // ==========================================
-// 3. БЫСТРЫЙ ВХОД (БЕЗ РЕГИСТРАЦИИ)
+// 3. АВТО-ИДЕНТИФИКАЦИЯ (БЕЗ ВХОДА)
 // ==========================================
-async function quickEnter() {
-    const nameInput = document.getElementById('quick-name').value.trim();
-    if (!nameInput) return showError('Введите ваше имя');
-
+function initUser() {
     let uid = localStorage.getItem('currentUser');
     if (!uid) {
         uid = 'user_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
         localStorage.setItem('currentUser', uid);
     }
-
-    localStorage.setItem('currentUserName', nameInput);
     currentUid = uid;
 
-    const joined = await checkPendingInvites();
-    if (!joined) {
-        showScreen('workshop-screen');
-        loadMyWorkshops();
+    let name = localStorage.getItem('currentUserName');
+    if (!name) {
+        name = 'Сотрудник';
+        localStorage.setItem('currentUserName', name);
     }
 }
-
-function logout() {
-    localStorage.removeItem('currentUserName');
-    location.reload();
-}
-
-window.addEventListener('DOMContentLoaded', async () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('ws')) {
-        const joinInput = document.getElementById('join-id');
-        if (joinInput) joinInput.value = urlParams.get('ws');
-        if (urlParams.get('adminKey')) {
-            localStorage.setItem('pendingAdminWs', urlParams.get('ws'));
-            localStorage.setItem('pendingAdminKey', urlParams.get('adminKey'));
-        }
-    }
-
-    const savedUid = localStorage.getItem('currentUser');
-    const savedName = localStorage.getItem('currentUserName');
-    if (savedUid && savedName) {
-        currentUid = savedUid;
-        const joined = await checkPendingInvites();
-        if (!joined) {
-            showScreen('workshop-screen');
-            loadMyWorkshops();
-        }
-    }
-});
 
 // ==========================================
 // 4. ЗАГРУЗКА И ПРОСМОТР ФОТО В БД
@@ -554,7 +491,6 @@ function listenWorkshopPhotos(wsId) {
             meta.appendChild(dateEl);
             card.appendChild(meta);
 
-            // Удалять может автор фото или администратор цеха
             const isAuthor = data.author && data.author === myName;
             if (isAdmin || isAuthor) {
                 const delBtn = document.createElement('button');
@@ -678,7 +614,7 @@ async function createWorkshop() {
 
     const wsId = 'ws_' + Date.now().toString().slice(-6);
     const passHash = await sha256(pass);
-    const uName = localStorage.getItem('currentUserName') || 'Администратор';
+    const uName = localStorage.getItem('currentUserName') || 'Сотрудник';
     const adminKey = Math.random().toString(36).substring(2, 10);
 
     await db.ref('workshops/' + wsId).set({ title, passHash, creator: currentUid, adminKey });
@@ -785,7 +721,6 @@ function save() {
 }
 
 function initFirebaseSync() {
-    // ---- Участники цеха ----
     db.ref('workshops/' + currentWsId).on('value', snap => {
         const wsData = snap.val();
         currentWsData = wsData;
@@ -837,7 +772,6 @@ function initFirebaseSync() {
         if (state.schedule) renderResult();
     });
 
-    // ---- Данные графика ----
     db.ref('workshops/' + currentWsId + '/scheduleData').on('value', snap => {
         const data = snap.val();
         if (!data) return;
@@ -892,7 +826,7 @@ function renderPrefGrid() {
     grid.style.gridTemplateColumns = `180px repeat(${days.length}, 34px)`;
 
     const todayKey = dateKey(new Date());
-    let html = '<div class="grid-hdr"></div>'; // пустая ячейка под колонку имён
+    let html = '<div class="grid-hdr"></div>';
 
     days.forEach(d => {
         const we = isWeekend(d);
@@ -977,7 +911,6 @@ function runSingleAlgorithm() {
         const forcedOff = new Set();
         const shifts = Array.from({ length: S }, () => []);
 
-        // 1) Применяем блокировки
         if (state.locks) {
             Object.keys(state.locks).forEach(empId => {
                 if (state.locks[empId][key] !== undefined) {
@@ -992,7 +925,6 @@ function runSingleAlgorithm() {
             });
         }
 
-        // 2) Добираем сотрудников по сменам
         for (let s = 0; s < S; s++) {
             while (shifts[s].length < P) {
                 const candidates = state.employees.filter(e => {
@@ -1032,7 +964,6 @@ function runSingleAlgorithm() {
             }
         }
 
-        // 3) Считаем попадания в пожелания "хочу работать"
         const assignedSet = new Set();
         shifts.forEach(ids => ids.forEach(id => assignedSet.add(id)));
 
@@ -1043,7 +974,6 @@ function runSingleAlgorithm() {
             }
         });
 
-        // 4) Обновляем статистику
         shifts.forEach((ids, s) => ids.forEach(id => { totalCount[id]++; shiftTypeCount[id][s]++; }));
         state.employees.forEach(e => {
             if (assignedSet.has(e.id)) {
@@ -1104,7 +1034,7 @@ function renderResult() {
     grid.style.gridTemplateColumns = `180px repeat(${days.length}, 34px)`;
 
     const todayKey = dateKey(new Date());
-    let html = '<div class="grid-hdr"></div>'; // пустая ячейка под колонку имён
+    let html = '<div class="grid-hdr"></div>';
 
     days.forEach(d => {
         const we = isWeekend(d);
@@ -1284,6 +1214,21 @@ function copyResult(period) {
         prompt('Скопируйте текст вручную:', text.trim());
     });
 }
+
+// ==========================================
+// 12. ИНИЦИАЛИЗАЦИЯ (БЕЗ АВТОРИЗАЦИИ)
+// ==========================================
+window.addEventListener('DOMContentLoaded', async () => {
+    // Автоматически определяем/создаём пользователя
+    initUser();
+
+    // Обрабатываем пригласительные ссылки
+    const joined = await checkPendingInvites();
+    if (!joined) {
+        showScreen('workshop-screen');
+        loadMyWorkshops();
+    }
+});
     </script>
 </body>
 </html>
