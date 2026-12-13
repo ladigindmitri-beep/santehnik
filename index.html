@@ -2,192 +2,194 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Загрузка фото в Firebase</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Загрузка фото на Google Диск</title>
     <style>
-        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
-        .box { border: 1px solid #ddd; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
-        input[type="file"] { display: block; margin-bottom: 10px; }
-        button { padding: 10px 20px; cursor: pointer; background: #007bff; color: #fff; border: none; border-radius: 5px; }
+        /* Стили, чтобы страница выглядела аккуратно */
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background: #eef1f5; 
+            color: #2c3e50; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        h2 { margin-top: 0; font-size: 20px; color: #333; }
+        .upload-area {
+            border: 2px dashed #ccc;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            transition: 0.3s;
+        }
+        .upload-area:hover { border-color: #3498db; background: #f7fbfe; }
+        input[type="file"] {
+            display: none; /* Скрываем стандартную кнопку */
+        }
+        .custom-file-upload {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #ecf0f1;
+            color: #333;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .custom-file-upload:hover { background: #dfe6e9; }
+        #fileName { margin-top: 10px; font-size: 13px; color: #666; word-break: break-all; }
+        
+        button { 
+            width: 100%;
+            padding: 12px; 
+            background: #3498db; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: 0.2s; 
+        }
+        button:hover { background: #2980b9; }
         button:disabled { background: #999; cursor: not-allowed; }
-        #progress { margin-top: 10px; color: #007bff; }
-        #status { margin-top: 10px; font-weight: bold; }
-        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 15px; }
-        .gallery .item { position: relative; }
-        .gallery img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; display: block; }
-        .gallery .del { position: absolute; top: 5px; right: 5px; background: red; color: #fff; border: none; padding: 4px 8px; font-size: 12px; border-radius: 5px; cursor: pointer; }
+        
+        #status { margin-top: 20px; font-size: 14px; font-weight: 600; }
+        .success { color: #27ae60; }
+        .error { color: #e74c3c; }
+        
+        #previewContainer { margin-top: 20px; display: none; }
+        #preview { max-width: 100%; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
     </style>
 </head>
 <body>
 
-<h2>📸 Загрузка фото в Firebase</h2>
+    <div class="container">
+        <h2>📸 Загрузка фото</h2>
+        
+        <div class="upload-area">
+            <label for="fileInput" class="custom-file-upload">
+                Выбрать фото
+            </label>
+            <input type="file" id="fileInput" accept="image/*">
+            <div id="fileName">Файл не выбран</div>
+        </div>
 
-<div class="box">
-    <input type="file" id="imageUpload" accept="image/*">
-    <button id="uploadBtn" onclick="uploadImage()">Загрузить фото</button>
-    <div id="progress"></div>
-    <div id="status"></div>
-</div>
+        <button id="uploadBtn" onclick="uploadPhoto()">Загрузить в Google</button>
 
-<div class="box">
-    <h3>Галерея (из Realtime Database)</h3>
-    <div id="gallery" class="gallery"></div>
-</div>
+        <div id="status"></div>
 
-<!-- Firebase SDK (v8) -->
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+        <div id="previewContainer">
+            <p style="font-size: 13px; color: #666; margin-bottom: 10px;">Загруженное фото:</p>
+            <img id="preview" alt="Загруженное изображение">
+        </div>
+    </div>
 
-<script>
-// ====== 1. Конфигурация Firebase ======
-const firebaseConfig = {
-    apiKey: "AIzaSyBiu5vKO9khrFtru3lFC8xEj6zKZSj6o4",
-    authDomain: "my-sit-d3ef5.firebaseapp.com",
-    databaseURL: "https://my-sit-d3ef5-default-rtdb.firebaseio.com",
-    projectId: "my-sit-d3ef5",
-    storageBucket: "my-sit-d3ef5.firebasestorage.app",
-    messagingSenderId: "483741682455",
-    appId: "1:483741682455:web:3c6ad2d39e97a687ab4552"
-};
+    <script>
+        // =========================================================================
+        // ⚠️ ВСТАВЬТЕ СЮДА ВАШ URL ИЗ GOOGLE APPS SCRIPT
+        // Он должен заканчиваться на /exec и быть в кавычках!
+        // Пример: 'https://script.google.com/macros/s/AKfycb.../exec'
+        // =========================================================================
+        const GAS_URL = 'https://script.google.com/macros/s/AKfycbxn3rqlUpEq1QkBBvkPrP26yCaqF9qt01NJ3rEjjfCzEVd0y5mPG_iPZgTWekC6FlDRmw/exec';
 
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-const storage = firebase.storage();
-
-// ====== 2. Вспомогательные функции ======
-async function sha256(message) {
-    const msgBuffer = new TextEncoder().encode(message);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    return Array.from(new Uint8Array(hashBuffer))
-        .map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-const statusEl = document.getElementById('status');
-const progressEl = document.getElementById('progress');
-
-// ====== 3. Загрузка фото ======
-async function uploadImage() {
-    const fileInput = document.getElementById('imageUpload');
-    const uploadBtn = document.getElementById('uploadBtn');
-    const file = fileInput.files[0];
-
-    if (!file) {
-        alert('Выберите файл!');
-        return;
-    }
-
-    if (!file.type.startsWith('image/')) {
-        alert('Можно загружать только изображения!');
-        return;
-    }
-
-    // Ограничение размера (например, 5 МБ)
-    if (file.size > 5 * 1024 * 1024) {
-        alert('Файл слишком большой (макс. 5 МБ).');
-        return;
-    }
-
-    uploadBtn.disabled = true;
-    progressEl.textContent = 'Загрузка...';
-    statusEl.textContent = '';
-
-    try {
-        // Уникальное имя файла через SHA-256 (чтобы избежать коллизий и небезопасных символов)
-        const hash = await sha256(file.name + Date.now() + Math.random());
-        const ext = file.name.split('.').pop().toLowerCase();
-        const storagePath = `images/${hash}.${ext}`;
-
-        // Ссылка в Storage
-        const storageRef = storage.ref(storagePath);
-
-        // Загружаем с отслеживанием прогресса
-        const uploadTask = storageRef.put(file);
-
-        await new Promise((resolve, reject) => {
-            uploadTask.on('state_changed',
-                (snapshot) => {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    progressEl.textContent = `Прогресс: ${progress.toFixed(1)}%`;
-                },
-                (error) => reject(error),
-                () => resolve()
-            );
+        // Обновление имени файла при выборе
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0] ? e.target.files[0].name : 'Файл не выбран';
+            document.getElementById('fileName').textContent = fileName;
         });
 
-        // Получаем публичный URL
-        const downloadURL = await storageRef.getDownloadURL();
+        async function uploadPhoto() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            const statusEl = document.getElementById('status');
+            const previewEl = document.getElementById('preview');
+            const previewContainer = document.getElementById('previewContainer');
+            const btn = document.getElementById('uploadBtn');
 
-        // Сохраняем в Realtime Database
-        const newRef = db.ref('images').push();
-        await newRef.set({
-            url: downloadURL,
-            storagePath: storagePath,
-            filename: file.name,
-            size: file.size,
-            contentType: file.type,
-            uploadTime: firebase.database.ServerValue.TIMESTAMP
-        });
+            // Проверки перед отправкой
+            if (!file) {
+                alert('Пожалуйста, выберите файл!');
+                return;
+            }
+            if (GAS_URL.includes('ВСТАВЬТЕ_СЮДА')) {
+                alert('Ошибка: Вы не вставили URL вашего скрипта в код (переменная GAS_URL)!');
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                alert('Файл слишком большой. Максимум 10 МБ.');
+                return;
+            }
 
-        progressEl.textContent = '';
-        statusEl.style.color = 'green';
-        statusEl.textContent = '✅ Фото загружено и сохранено в БД!';
-        fileInput.value = '';
+            // Блокируем кнопку и показываем статус
+            btn.disabled = true;
+            btn.textContent = 'Загрузка...';
+            statusEl.textContent = 'Отправляем файл на Google Диск...';
+            statusEl.className = '';
+            previewContainer.style.display = 'none';
 
-    } catch (err) {
-        console.error(err);
-        progressEl.textContent = '';
-        statusEl.style.color = 'red';
-        statusEl.textContent = '❌ Ошибка: ' + err.message;
-    } finally {
-        uploadBtn.disabled = false;
-    }
-}
+            try {
+                // 1. Конвертируем фото в Base64
+                const base64Data = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result.split(',')[1]); // Отрезаем префикс data:image/...
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
 
-// ====== 4. Отображение галереи в реальном времени ======
-db.ref('images').on('value', (snapshot) => {
-    const gallery = document.getElementById('gallery');
-    gallery.innerHTML = '';
+                // 2. Отправляем POST-запрос в Google Apps Script
+                const response = await fetch(GAS_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain' }, // Обязательно text/plain для Google
+                    body: JSON.stringify({
+                        fileName: 'photo_' + Date.now() + '_' + file.name,
+                        mimeType: file.type,
+                        fileContent: base64Data
+                    })
+                });
 
-    const data = snapshot.val();
-    if (!data) {
-        gallery.innerHTML = '<p style="color:#888;">Пока нет загруженных фото.</p>';
-        return;
-    }
+                const data = await response.json();
 
-    // Сортируем по времени (новые сверху)
-    const items = Object.entries(data).sort((a, b) => (b[1].uploadTime || 0) - (a[1].uploadTime || 0));
+                // 3. Обрабатываем ответ
+                if (data.success) {
+                    statusEl.textContent = '✅ Фото успешно загружено!';
+                    statusEl.className = 'success';
+                    
+                    // Показываем превью
+                    previewEl.src = data.imageUrl;
+                    previewContainer.style.display = 'block';
+                    
+                    console.log('Ссылка на фото:', data.imageUrl);
+                    fileInput.value = ''; // Очищаем поле
+                    document.getElementById('fileName').textContent = 'Файл не выбран';
+                } else {
+                    throw new Error(data.error || 'Неизвестная ошибка');
+                }
 
-    items.forEach(([key, img]) => {
-        const div = document.createElement('div');
-        div.className = 'item';
-        div.innerHTML = `
-            <img src="${img.url}" alt="${img.filename || ''}" loading="lazy">
-            <button class="del" onclick="deleteImage('${key}', '${img.storagePath}')">✕</button>
-        `;
-        gallery.appendChild(div);
-    });
-});
-
-// ====== 5. Удаление фото (из Storage + из БД) ======
-async function deleteImage(dbKey, storagePath) {
-    if (!confirm('Удалить это фото?')) return;
-
-    try {
-        // Удаляем из Storage
-        if (storagePath) {
-            await storage.ref(storagePath).delete();
+            } catch (error) {
+                console.error('Ошибка:', error);
+                statusEl.textContent = '❌ Ошибка: ' + error.message;
+                statusEl.className = 'error';
+            } finally {
+                // Возвращаем кнопку в исходное состояние
+                btn.disabled = false;
+                btn.textContent = 'Загрузить в Google';
+            }
         }
-        // Удаляем запись из БД
-        await db.ref('images/' + dbKey).remove();
-        console.log('Удалено:', dbKey);
-    } catch (err) {
-        console.error(err);
-        // Если файл уже удалён в Storage — всё равно удаляем запись в БД
-        try { await db.ref('images/' + dbKey).remove(); } catch (_) {}
-        alert('Ошибка при удалении: ' + err.message);
-    }
-}
-</script>
+    </script>
 
 </body>
 </html>
